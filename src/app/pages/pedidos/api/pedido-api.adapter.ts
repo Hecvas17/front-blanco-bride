@@ -82,11 +82,10 @@ const normalizarOpcionPantufla = (value: unknown): ProductoAdicionalPedido['opci
         XV_BORDADO_DORADO: 'XV_BORDADO_DORADO',
         BRIDE_BORDADO: 'BRIDE_BORDADO',
         SIN_BORDADO: 'SIN_BORDADO',
-        xv_plata: 'XV_BORDADO_PLATA',
-        xv_dorado: 'XV_BORDADO_DORADO',
-        bride_bordado: 'BRIDE_BORDADO',
-        sin_bordado: 'SIN_BORDADO'
-    } as Record<string, ProductoAdicionalPedido['opcionPantufla']>)[String(value ?? '')] ?? null;
+        XV_PLATA: 'XV_BORDADO_PLATA',
+        XV_DORADO: 'XV_BORDADO_DORADO',
+        BRIDE: 'BRIDE_BORDADO'
+    } as Record<string, ProductoAdicionalPedido['opcionPantufla']>)[String(value ?? '').trim().toUpperCase()] ?? null;
 const numeroDesdeFolio = (folio: unknown): number | null => {
     const match = String(folio ?? '').match(/^PED-(\d+)/i);
     return match ? Number(match[1]) : null;
@@ -195,7 +194,7 @@ function mapProducto(producto: ProductoAdicionalPedido): CrearProductoRequest {
         tipoEncajeId: producto.tipoEncajeId ?? undefined,
         estatusBataEncaje: upperEnum(producto.estatusBataEncaje),
         tallaMascota: upperEnum(producto.tallaMascota),
-        opcionPantufla: upperEnum(producto.opcionPantufla)
+        opcionPantufla: normalizarOpcionPantufla(producto.opcionPantufla) ?? undefined
     };
 }
 
@@ -214,7 +213,7 @@ function mapComplemento(complemento: FormularioPedido['complementos'][number]): 
         texto: complemento.texto,
         observaciones: complemento.observaciones,
         tallaMascota: upperEnum(complemento.tallaMascota),
-        opcionPantufla: upperEnum(complemento.opcionPantufla)
+        opcionPantufla: normalizarOpcionPantufla(complemento.opcionPantufla) ?? undefined
     };
 }
 

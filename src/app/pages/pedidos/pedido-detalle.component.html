@@ -10,18 +10,18 @@
         <i class="pi pi-search"></i>
         <h1>Pedido no encontrado</h1>
         <p>El pedido solicitado no existe.</p>
-        <p-button label="Volver a pedidos" icon="pi pi-arrow-left" routerLink="/pedidos"></p-button>
+        <p-button label="Volver a seguimiento" icon="pi pi-arrow-left" [routerLink]="['/seguimiento']" [queryParams]="{ vista: 'pedidos' }"></p-button>
     </div>
 } @else if (loadError(); as message) {
     <div class="not-found">
         <i class="pi pi-exclamation-triangle"></i>
         <h1>No se pudo cargar el pedido</h1>
         <p>{{ message }}</p>
-        <p-button label="Volver a pedidos" icon="pi pi-arrow-left" routerLink="/pedidos"></p-button>
+        <p-button label="Volver a seguimiento" icon="pi pi-arrow-left" [routerLink]="['/seguimiento']" [queryParams]="{ vista: 'pedidos' }"></p-button>
     </div>
 } @else if (pedido(); as item) {
     <div class="detalle-page">
-        <a routerLink="/pedidos" class="back-link"><i class="pi pi-arrow-left"></i> Volver a pedidos</a>
+        <a [routerLink]="['/seguimiento']" [queryParams]="{ vista: 'pedidos' }" class="back-link"><i class="pi pi-arrow-left"></i> Volver a seguimiento</a>
         <header class="detail-heading">
             <div>
                 <span class="eyebrow">DETALLE DEL PEDIDO</span>
@@ -75,8 +75,13 @@
                             @for (grupo of productosVisuales(); track grupo.productoRepresentativo.idTemporal) {
                                 @let producto = grupo.productoRepresentativo;
                                 <div class="complement-line">
-                                    <span>{{ nombreProductoVisual(producto) }}{{ grupo.cantidad > 1 ? ' ×' + grupo.cantidad : '' }}</span><span>{{ producto.colorNombre || producto.colorProductoId || '—' }} · {{ producto.tallaNombre || producto.tallaId || '—' }} · Color texto: {{ colorTextoVisual(producto) }} · {{ producto.tipoEncajeNombre || producto.tipoEncajeId || '—' }}</span
-                                    ><strong>{{ grupo.cantidad * producto.precio | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}</strong>
+                                    <span>{{ nombreProductoVisual(producto) }}{{ grupo.cantidad > 1 ? ' ×' + grupo.cantidad : '' }}</span>
+                                    @if (esPantufla(producto)) {
+                                        <span>{{ descripcionPantufla(producto) }}</span>
+                                    } @else {
+                                        <span>{{ producto.colorNombre || producto.colorProductoId || '—' }} · {{ producto.tallaNombre || producto.tallaId || '—' }} · Color texto: {{ colorTextoVisual(producto) }} · {{ producto.tipoEncajeNombre || producto.tipoEncajeId || '—' }}</span>
+                                    }
+                                    <strong>{{ grupo.cantidad * producto.precio | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}</strong>
                                 </div>
                             }
                         </div>
@@ -273,6 +278,6 @@
         <i class="pi pi-search"></i>
         <h1>Pedido no encontrado</h1>
         <p>El pedido solicitado no existe en los datos de esta sesión.</p>
-        <p-button label="Volver a pedidos" icon="pi pi-arrow-left" (onClick)="router.navigate(['/pedidos'])"></p-button>
+        <p-button label="Volver a seguimiento" icon="pi pi-arrow-left" (onClick)="router.navigate(['/seguimiento'], { queryParams: { vista: 'pedidos' } })"></p-button>
     </div>
 }

@@ -102,7 +102,7 @@ export class BatasEncajeComponent {
         const query = this.busqueda.trim().toLowerCase();
         const filtroFecha = this.fechaFiltro ? this.fechaCalendario(this.fechaFiltro) : null;
         this.filtrados.set(this.registros().filter((registro) => {
-            const coincideTexto = !query || registro.pedidoFolio.toLowerCase().includes(query) || registro.terminacionTelefono.includes(query);
+            const coincideTexto = !query || registro.pedidoFolio.toLowerCase().includes(query) || registro.terminacionContacto.includes(query);
             const coincideFecha = !filtroFecha || (!!registro.fechaEvento && this.fechaCalendario(registro.fechaEvento).getTime() === filtroFecha.getTime());
             return (
                 coincideTexto &&
@@ -186,7 +186,7 @@ export class BatasEncajeComponent {
     }
     abrirEdicion(): void {
         if (!this.registroSeleccionado) return;
-        this.edicion = { terminacionTelefono: this.registroSeleccionado.terminacionTelefono, fechaEvento: this.registroSeleccionado.fechaEvento, talla: this.registroSeleccionado.talla, precio: this.registroSeleccionado.precio };
+        this.edicion = { terminacionContacto: this.registroSeleccionado.terminacionContacto, fechaEvento: this.registroSeleccionado.fechaEvento ? this.fechaInput(this.registroSeleccionado.fechaEvento) : undefined, tallaId: this.registroSeleccionado.tallaId ?? undefined, precioUnitario: this.registroSeleccionado.precioUnitario };
         this.mostrarEdicion.set(true);
     }
     guardarEdicion(): void {

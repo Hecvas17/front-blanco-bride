@@ -58,9 +58,11 @@ export interface PedidoAdicionalProducto {
     observaciones?: string;
     precio: number;
     proveedorId: string;
+    proveedorNombre?: string | null;
     estatusProveedor: EstatusProveedorProducto;
     tipoEncajeId?: string | null;
     estatusBataEncaje?: EstatusBataEncaje;
+    opcionPantufla?: string | null;
     alineacionBordado?: AlineacionBordado;
 }
 

@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { environment } from '../../../../environments/environment';
-import { BataEncaje, BataEncajeCambios } from '../models/bata-encaje.model';
+import { BataEncaje, BataEncajeCambios, BataEncajeEditResponse, EstatusEncaje } from '../models/bata-encaje.model';
 
 @Injectable({ providedIn: 'root' })
 export class BatasEncajeService {
@@ -24,24 +24,32 @@ export class BatasEncajeService {
                     clienteNombre: item.clienteNombre ?? '',
                     adicionalId: item.adicionalId,
                     adicionalFolio: item.adicionalFolio,
-                    terminacionTelefono: item.terminacionTelefono ?? '',
+                    terminacionContacto: item.terminacionContacto ?? '',
                     tipoEncajeId: item.tipoEncajeId,
                     tipoEncajeNombre: item.tipoEncajeNombre ?? null,
-                    estatusEncaje: item.estatusBataEncaje,
+                    estatusEncaje: this.normalizarEstatus(item.estatusBataEncaje),
                     estatusPedido: item.estatusPedidoEncaje ?? 'EN_PRODUCCION',
                     estatusPedidoPrincipal: item.estatusPedido ?? null,
                     fechaEvento: item.fechaEvento,
-                    talla: item.tallaNombre ?? item.tallaId,
+                    tallaId: item.tallaId ?? null,
+                    talla: item.tallaNombre ?? item.talla?.nombre ?? item.tallaId,
                     color: item.colorNombre ?? item.colorId,
                     observaciones: item.observaciones ?? '',
                     proveedorId: item.proveedorId ?? '',
-                    precio: item.precioUnitario ?? 0
+                    precioUnitario: item.precioUnitario ?? 0
                 }))
             )
         );
     }
-    actualizarDatos(productoId: string, _cambios: BataEncajeCambios): Observable<BataEncaje[]> {
-        return this.getBatasEncaje();
+    actualizarEstatusBata(productoId: string, estatus: EstatusEncaje): Observable<EstatusEncaje> {
+        return this.http.patch<any>(`${this.apiUrl}/batas-encaje/${productoId}/estatus`, { estatusBataEncaje: estatus }).pipe(map((response) => this.normalizarEstatus(response?.estatusBataEncaje ?? estatus)));
+    }
+    actualizarDatos(productoId: string, cambios: BataEncajeCambios): Observable<BataEncajeEditResponse> {
+        return this.http.patch<BataEncajeEditResponse>(`${this.apiUrl}/batas-encaje/${productoId}`, cambios);
+    }
+
+    private normalizarEstatus(value: unknown): EstatusEncaje {
+        return String(value ?? 'SIN_SOLICITAR').trim().toUpperCase() as EstatusEncaje;
     }
 
 }

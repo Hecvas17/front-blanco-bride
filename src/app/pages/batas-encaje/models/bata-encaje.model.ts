@@ -10,23 +10,34 @@ export interface BataEncaje {
     clienteNombre: string;
     adicionalId?: string | null;
     adicionalFolio?: string | null;
-    terminacionTelefono: string;
+    terminacionContacto: string;
     tipoEncajeId: TipoEncaje;
     tipoEncajeNombre?: string | null;
     estatusEncaje: EstatusEncaje;
     estatusPedido: EstatusPedidoEncaje;
     estatusPedidoPrincipal?: string | null;
     fechaEvento: Date | string | null;
+    tallaId: string | null;
     talla: string | null;
     color: string | null;
     observaciones: string;
     proveedorId: string;
-    precio: number;
+    precioUnitario: number;
 }
 
 export interface BataEncajeCambios {
-    terminacionTelefono?: string;
-    fechaEvento?: Date | string | null;
-    talla?: string | null;
-    precio?: number;
+    terminacionContacto?: string;
+    fechaEvento?: string;
+    tallaId?: string;
+    precioUnitario?: number;
+}
+
+export interface BataEncajeEditResponse {
+    id: string;
+    pedidoId: string;
+    terminacionContacto?: string;
+    fechaEvento?: string | null;
+    tallaId?: string | null;
+    talla?: { id: string; nombre: string } | null;
+    precioUnitario?: number;
 }

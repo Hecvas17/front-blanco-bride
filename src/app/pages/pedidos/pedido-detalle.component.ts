@@ -16,6 +16,7 @@ import { PedidoAdicionalFormComponent } from './components/pedido-adicional-form
 import { getApiErrorMessage } from '../../core/api/api-error';
 import { agruparProductosVisualmente, claveVisual, GrupoProductoVisual } from './utils/productos-agrupacion';
 import { PedidoPersonalizacion, PedidoProductoAdicional } from './models/pedido.model';
+import { opcionPantuflaLegible } from './utils/pedido-documento';
 
 @Component({
     selector: 'app-pedido-detalle',
@@ -185,6 +186,14 @@ export class PedidoDetalleComponent {
     nombreProductoVisual(producto: PedidoProductoAdicional): string {
         if (producto.tipoEncajeNombre || producto.tipo === 'bata_encaje') return 'Bata de encaje';
         return ({ pantalon: 'Pantalón', toalla: 'Toalla', panuelo: 'Pañuelo', panuelo_mascota: 'Pañuelo mascota', pantuflas: 'Pantuflas', playera_hombre: 'Playera hombre' } as Record<string, string>)[producto.tipo] ?? producto.tipo;
+    }
+    esPantufla(producto: PedidoProductoAdicional): boolean {
+        return producto.tipo.toLowerCase().includes('pantufla');
+    }
+    descripcionPantufla(producto: PedidoProductoAdicional): string {
+        return [opcionPantuflaLegible(producto.opcionPantufla), producto.texto?.trim(), producto.observaciones?.trim()]
+            .filter((valor): valor is string => Boolean(valor && valor !== '—'))
+            .join(' · ');
     }
     colorTextoVisual(producto: PedidoProductoAdicional): string {
         return producto.colorTextoModo === 'PERSONALIZADO' ? producto.colorTextoPersonalizado || '—' : producto.colorTextoModo === 'NINGUNO' ? 'Ninguno' : producto.colorTextoNombre || producto.colorTextoId || '—';

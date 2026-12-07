@@ -7,12 +7,14 @@ export type PedidoDocumentoTipo = 'cliente' | 'produccion';
 export interface LineaDocumentoPedido {
     cantidad: number;
     articulo: string;
+    opcionProducto?: string;
     textoBordado: string;
     alineacionBordado?: AlineacionBordado;
     color: string;
     colorTexto: string;
     talla: string;
     observacion: string;
+    proveedor?: string;
     subtotal?: number;
 }
 
@@ -81,6 +83,23 @@ export function adaptarAdicionalADocumento(adicional: PedidoAdicional): LineaDoc
 }
 
 function adaptarProductoAdicional(producto: PedidoAdicionalProducto, cantidad: number): LineaDocumentoPedido {
+    if (esPantufla(producto.tipo)) {
+        const texto = producto.texto || producto.observaciones || '—';
+        return {
+            cantidad,
+            articulo: 'Pantuflas',
+            opcionProducto: opcionPantuflaLegible(producto.opcionPantufla),
+            textoBordado: texto,
+            alineacionBordado: producto.alineacionBordado,
+            color: '—',
+            colorTexto: '—',
+            talla: '—',
+            observacion: producto.texto ? producto.observaciones || '—' : '—',
+            proveedor: producto.proveedorNombre || producto.proveedorId || undefined,
+            subtotal: cantidad * producto.precio
+        };
+    }
+
     return {
         cantidad,
         articulo: producto.tipo === 'bata_encaje' ? 'Bata de encaje' : producto.nombre || articuloLegible(producto.tipo),
@@ -95,6 +114,23 @@ function adaptarProductoAdicional(producto: PedidoAdicionalProducto, cantidad: n
 }
 
 function adaptarProductoPedido(producto: PedidoProductoAdicional, cantidad: number): LineaDocumentoPedido {
+    if (esPantufla(producto.tipo)) {
+        const texto = producto.texto || producto.observaciones || '—';
+        return {
+            cantidad,
+            articulo: 'Pantuflas',
+            opcionProducto: opcionPantuflaLegible(producto.opcionPantufla),
+            textoBordado: texto,
+            alineacionBordado: producto.alineacionBordado,
+            color: '—',
+            colorTexto: '—',
+            talla: '—',
+            observacion: producto.texto ? producto.observaciones || '—' : '—',
+            proveedor: producto.proveedorNombre || producto.proveedorId || undefined,
+            subtotal: cantidad * producto.precio
+        };
+    }
+
     return {
         cantidad,
         articulo: articuloProducto(producto.tipo, producto.tipoEncajeNombre),
@@ -110,6 +146,28 @@ function adaptarProductoPedido(producto: PedidoProductoAdicional, cantidad: numb
 function articuloProducto(tipo: string, tipoEncaje?: string | null): string {
     if (tipo === 'bata_encaje' || tipoEncaje) return 'Bata de encaje';
     return articuloLegible(tipo);
+}
+
+function esPantufla(tipo: string): boolean {
+    return tipo.toLowerCase().includes('pantufla');
+}
+
+export function opcionPantuflaLegible(value?: string | null): string {
+    switch (String(value ?? '').trim().toUpperCase()) {
+        case 'XV_BORDADO_PLATA':
+        case 'XV_PLATA':
+            return 'XV plata';
+        case 'XV_BORDADO_DORADO':
+        case 'XV_DORADO':
+            return 'XV dorado';
+        case 'BRIDE_BORDADO':
+        case 'BRIDE':
+            return 'Bride';
+        case 'SIN_BORDADO':
+            return 'Sin bordado';
+        default:
+            return value || '—';
+    }
 }
 
 function tipoEncajeLegible(tipo?: string | null): string {

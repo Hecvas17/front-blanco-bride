@@ -178,6 +178,19 @@
     word-break: normal;
 }
 
+.product-option,
+.document-observation small {
+    display: block;
+    margin-top: 0.2rem;
+    color: #6f7780;
+    font-size: 0.72rem;
+    font-weight: 600;
+}
+
+.document-observation {
+    white-space: pre-wrap;
+}
+
 .production-document .document-table {
     border: 2px solid #333;
 }
@@ -224,7 +237,111 @@
 
 .production-document .document-table th:nth-child(7),
 .production-document .document-table td:nth-child(7) {
-    width: 23%;
+    width: 20%;
+}
+
+/* La orden de producción es una hoja de trabajo: prioriza lectura sobre compactación. */
+.production-document {
+    font-size: 1rem;
+}
+
+.production-document .document-title span,
+.production-document .section-label,
+.production-document .document-meta span,
+.production-document .design-details span,
+.production-document .financial-summary span {
+    font-size: 0.75rem;
+}
+
+.production-document .document-title strong {
+    font-size: 1.5rem;
+}
+
+.production-document .document-meta {
+    padding: 1.15rem 0;
+}
+
+.production-document .document-meta strong,
+.production-document .design-details strong {
+    font-size: 1rem;
+}
+
+.production-document .document-table {
+    font-size: 0.95rem;
+    line-height: 1.4;
+}
+
+.production-document .document-table th,
+.production-document .document-table td {
+    padding: 0.75rem 0.55rem;
+    overflow-wrap: normal;
+    word-break: normal;
+}
+
+.production-document .document-table th {
+    font-size: 0.75rem;
+    line-height: 1.25;
+}
+
+.production-document .document-table td.quantity-cell {
+    font-size: 1.3rem;
+}
+
+.production-document .embroidery-cell {
+    font-size: 1.05rem;
+    font-weight: 600;
+    line-height: 1.45;
+}
+
+.production-document .product-option,
+.production-document .document-observation small {
+    font-size: 0.82rem;
+    line-height: 1.35;
+}
+
+.production-document .document-observation {
+    overflow-wrap: break-word;
+    line-height: 1.4;
+}
+
+.production-document .design-details,
+.production-document .reference-block {
+    padding: 1.15rem 0;
+}
+
+.production-document .document-footer {
+    font-size: 0.7rem;
+}
+
+/* Reparto operativo: más espacio para artículo, bordado y observaciones. */
+.production-document .document-table th:nth-child(2),
+.production-document .document-table td:nth-child(2) {
+    width: 16%;
+}
+
+.production-document .document-table th:nth-child(3),
+.production-document .document-table td:nth-child(3) {
+    width: 12%;
+}
+
+.production-document .document-table th:nth-child(4),
+.production-document .document-table td:nth-child(4) {
+    width: 27%;
+}
+
+.production-document .document-table th:nth-child(5),
+.production-document .document-table td:nth-child(5) {
+    width: 11%;
+}
+
+.production-document .document-table th:nth-child(6),
+.production-document .document-table td:nth-child(6) {
+    width: 9%;
+}
+
+.production-document .document-table th:nth-child(7),
+.production-document .document-table td:nth-child(7) {
+    width: 20%;
 }
 
 .document-table th {
@@ -414,5 +531,28 @@
         width: 100%;
         min-height: auto;
         box-shadow: none;
+    }
+
+    .production-document .document-section,
+    .production-document .document-section-heading,
+    .production-document .document-meta,
+    .production-document .design-details,
+    .production-document .reference-block,
+    .production-document .financial-summary {
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    .production-document .document-table {
+        page-break-inside: auto;
+    }
+
+    .production-document .document-table thead {
+        display: table-header-group;
+    }
+
+    .production-document .document-table tr {
+        break-inside: avoid;
+        page-break-inside: avoid;
     }
 }
