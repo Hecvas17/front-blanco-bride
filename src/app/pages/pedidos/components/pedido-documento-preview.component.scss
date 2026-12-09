@@ -556,3 +556,37 @@
         page-break-inside: avoid;
     }
 }
+
+/* El PDF Cliente se captura con geometría de hoja, no con el viewport móvil. */
+.document-sheet.pdf-export-mode:not(.production-document) {
+    width: 794px !important;
+    min-width: 794px !important;
+    max-width: 794px !important;
+    box-sizing: border-box;
+    min-height: 0;
+    padding: 1.35rem 1.45rem;
+}
+
+.document-sheet.pdf-export-mode:not(.production-document) .document-meta {
+    grid-template-columns: 2fr 1.3fr 1.2fr 0.65fr;
+    row-gap: 0;
+}
+
+.document-sheet.pdf-export-mode:not(.production-document) .document-title strong {
+    font-size: 1.35rem;
+}
+
+.document-sheet.pdf-export-mode:not(.production-document) .brand-script {
+    font-size: 2rem;
+}
+
+.document-sheet.pdf-export-mode:not(.production-document) .financial-summary {
+    flex-wrap: nowrap;
+    break-inside: avoid;
+    page-break-inside: avoid;
+}
+
+.document-sheet.pdf-export-mode:not(.production-document) .reference-placeholder {
+    min-height: 0;
+    padding: 0.55rem 0.75rem;
+}

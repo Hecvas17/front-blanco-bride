@@ -278,7 +278,8 @@ export class PedidosComponent {
         const clone = sheet.cloneNode(true) as HTMLElement;
         const wrappers = Array.from(clone.querySelectorAll<HTMLElement>('.document-table-wrapper'));
         const widestTable = Math.max(...Array.from(sheet.querySelectorAll<HTMLElement>('.document-table-wrapper')).map((wrapper) => wrapper.scrollWidth), 0);
-        const captureWidth = Math.max(sheet.scrollWidth, sheet.clientWidth, widestTable, this.tipoDocumento === 'produccion' ? 1024 : 0);
+        const exportandoCliente = this.tipoDocumento === 'cliente';
+        const captureWidth = exportandoCliente ? 794 : Math.max(sheet.scrollWidth, sheet.clientWidth, widestTable, 1024);
         const host = document.createElement('div');
         host.style.position = 'fixed';
         host.style.left = '-100000px';
@@ -286,8 +287,11 @@ export class PedidosComponent {
         host.style.width = `${captureWidth}px`;
         host.style.background = '#ffffff';
         host.style.pointerEvents = 'none';
+        if (exportandoCliente) clone.classList.add('pdf-export-mode');
         clone.style.width = `${captureWidth}px`;
-        clone.style.maxWidth = 'none';
+        clone.style.minWidth = exportandoCliente ? `${captureWidth}px` : '';
+        clone.style.maxWidth = exportandoCliente ? `${captureWidth}px` : 'none';
+        clone.style.boxSizing = exportandoCliente ? 'border-box' : '';
         clone.style.minHeight = '0';
         clone.style.margin = '0';
         clone.style.boxShadow = 'none';
@@ -325,7 +329,8 @@ export class PedidosComponent {
         const usableHeight = pageHeight - margin * 2;
         const imgWidth = usableWidth;
         const imgHeight = (canvas.height * imgWidth) / canvas.width;
-        const pageCount = Math.max(1, Math.ceil(imgHeight / usableHeight));
+        const epsilon = this.tipoDocumento === 'cliente' ? 0.5 : 0;
+        const pageCount = Math.max(1, Math.ceil((imgHeight - epsilon) / usableHeight));
         const sourcePageHeight = (usableHeight * canvas.width) / imgWidth;
 
         for (let page = 0; page < pageCount; page++) {

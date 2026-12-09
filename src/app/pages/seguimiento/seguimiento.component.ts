@@ -567,10 +567,12 @@ export class SeguimientoComponent {
     private async capturarDocumento(sheet: HTMLElement): Promise<HTMLCanvasElement> {
         const clone = sheet.cloneNode(true) as HTMLElement;
         const wrappers = Array.from(clone.querySelectorAll<HTMLElement>('.document-table-wrapper'));
-        const captureWidth = Math.max(sheet.scrollWidth, sheet.clientWidth, this.tipoDocumento === 'produccion' ? 1024 : 0);
+        const exportandoCliente = this.tipoDocumento === 'cliente';
+        const captureWidth = exportandoCliente ? 794 : Math.max(sheet.scrollWidth, sheet.clientWidth, 1024);
         const host = document.createElement('div');
         host.style.position = 'fixed'; host.style.left = '-100000px'; host.style.top = '0'; host.style.width = `${captureWidth}px`; host.style.background = '#fff'; host.style.pointerEvents = 'none';
-        clone.style.width = `${captureWidth}px`; clone.style.maxWidth = 'none'; clone.style.minHeight = '0'; clone.style.margin = '0'; clone.style.boxShadow = 'none';
+        if (exportandoCliente) clone.classList.add('pdf-export-mode');
+        clone.style.width = `${captureWidth}px`; clone.style.minWidth = exportandoCliente ? `${captureWidth}px` : ''; clone.style.maxWidth = exportandoCliente ? `${captureWidth}px` : 'none'; clone.style.boxSizing = exportandoCliente ? 'border-box' : ''; clone.style.minHeight = '0'; clone.style.margin = '0'; clone.style.boxShadow = 'none';
         wrappers.forEach((wrapper) => { wrapper.style.overflow = 'visible'; wrapper.style.width = '100%'; });
         host.appendChild(clone); document.body.appendChild(host);
         try {
@@ -580,7 +582,7 @@ export class SeguimientoComponent {
     }
     private guardarPdf(canvas: HTMLCanvasElement): void {
         const pdf = new jsPDF({ orientation: this.tipoDocumento === 'produccion' ? 'landscape' : 'portrait', unit: 'mm', format: 'a4' });
-        const margin = 8; const pageWidth = pdf.internal.pageSize.getWidth(); const pageHeight = pdf.internal.pageSize.getHeight(); const usableWidth = pageWidth - margin * 2; const usableHeight = pageHeight - margin * 2; const sourcePageHeight = (usableHeight * canvas.width) / usableWidth; const pageCount = Math.max(1, Math.ceil((canvas.height * usableWidth / canvas.width) / usableHeight));
+        const margin = 8; const pageWidth = pdf.internal.pageSize.getWidth(); const pageHeight = pdf.internal.pageSize.getHeight(); const usableWidth = pageWidth - margin * 2; const usableHeight = pageHeight - margin * 2; const sourcePageHeight = (usableHeight * canvas.width) / usableWidth; const epsilon = this.tipoDocumento === 'cliente' ? 0.5 : 0; const pageCount = Math.max(1, Math.ceil(((canvas.height * usableWidth / canvas.width) - epsilon) / usableHeight));
         for (let page = 0; page < pageCount; page++) { if (page) pdf.addPage(); const sourceY = page * sourcePageHeight; const sourceHeight = Math.min(sourcePageHeight, canvas.height - sourceY); const slice = document.createElement('canvas'); slice.width = canvas.width; slice.height = Math.max(1, Math.ceil(sourceHeight)); const context = slice.getContext('2d'); if (!context) throw new Error('No se pudo preparar la página del PDF.'); context.fillStyle = '#fff'; context.fillRect(0, 0, slice.width, slice.height); context.drawImage(canvas, 0, sourceY, canvas.width, sourceHeight, 0, 0, slice.width, slice.height); pdf.addImage(slice.toDataURL('image/png'), 'PNG', margin, margin, usableWidth, (slice.height * usableWidth) / canvas.width); }
         pdf.save(`${this.pedidoSeleccionado?.folio ?? 'PEDIDO'}-${this.tipoDocumento === 'cliente' ? 'CLIENTE' : 'TALLER'}.pdf`);
     }
