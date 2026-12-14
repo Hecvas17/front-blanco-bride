@@ -590,3 +590,24 @@
     min-height: 0;
     padding: 0.55rem 0.75rem;
 }
+
+.document-sheet.pdf-export-mode.production-document {
+    width: 1024px !important;
+    min-width: 1024px !important;
+    max-width: 1024px !important;
+    box-sizing: border-box;
+    padding: 1.35rem 1.45rem;
+}
+
+.document-sheet.pdf-export-mode.production-document .document-meta {
+    grid-template-columns: 2fr 1.3fr 1.2fr 0.65fr;
+    row-gap: 0;
+}
+
+.document-sheet.pdf-export-mode.production-document .document-title strong {
+    font-size: 1.5rem;
+}
+
+.document-sheet.pdf-export-mode.production-document .brand-script {
+    font-size: 2rem;
+}

@@ -8,8 +8,12 @@ interface SectionPageParts {
     body: HTMLTableSectionElement;
 }
 
-/** Construye páginas DOM independientes para que las filas nunca se corten al capturar. */
-export function construirPaginasProduccion(sheet: HTMLElement, options: ProductionPageOptions): HTMLElement[] {
+function esperarLayout(): Promise<void> {
+    return new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+}
+
+/** Construye páginas DOM independientes y mide cada una ya insertada en el documento. */
+export async function construirPaginasProduccion(sheet: HTMLElement, options: ProductionPageOptions): Promise<HTMLElement[]> {
     const source = sheet.cloneNode(true) as HTMLElement;
     const children = Array.from(source.children) as HTMLElement[];
     const header = children.find((child) => child.classList.contains('document-header'));
@@ -22,9 +26,18 @@ export function construirPaginasProduccion(sheet: HTMLElement, options: Producti
         child.classList.contains('document-footer')
     );
     const pages: HTMLElement[] = [];
-    let currentPage = crearPagina(true);
+    const measureHost = document.createElement('div');
+    measureHost.style.position = 'fixed';
+    measureHost.style.left = '-100000px';
+    measureHost.style.top = '0';
+    measureHost.style.width = `${options.captureWidth}px`;
+    measureHost.style.background = '#fff';
+    measureHost.style.pointerEvents = 'none';
+    document.body.appendChild(measureHost);
 
-    function crearPagina(incluirCabecera: boolean): HTMLElement {
+    let currentPage = crearPagina();
+
+    function crearPagina(): HTMLElement {
         const page = source.cloneNode(false) as HTMLElement;
         page.classList.add('pdf-export-mode');
         page.style.width = `${options.captureWidth}px`;
@@ -34,16 +47,15 @@ export function construirPaginasProduccion(sheet: HTMLElement, options: Producti
         page.style.minHeight = '0';
         page.style.margin = '0';
         page.style.boxShadow = 'none';
-        if (incluirCabecera) {
-            if (header) page.appendChild(header.cloneNode(true));
-            if (meta) page.appendChild(meta.cloneNode(true));
-        }
+        if (header) page.appendChild(header.cloneNode(true));
+        if (meta) page.appendChild(meta.cloneNode(true));
         pages.push(page);
+        measureHost.appendChild(page);
         return page;
     }
 
     function nuevaPagina(): HTMLElement {
-        currentPage = crearPagina(false);
+        currentPage = crearPagina();
         return currentPage;
     }
 
@@ -70,36 +82,50 @@ export function construirPaginasProduccion(sheet: HTMLElement, options: Producti
         return Array.from(sectionSource.querySelectorAll<HTMLTableRowElement>('tbody > tr')).filter((row) => !row.querySelector('.empty-line'));
     }
 
-    function agregarFila(sectionSource: HTMLElement, row: HTMLTableRowElement, parts: SectionPageParts): SectionPageParts {
+    async function agregarFila(sectionSource: HTMLElement, row: HTMLTableRowElement, parts: SectionPageParts): Promise<SectionPageParts> {
         parts.body.appendChild(row.cloneNode(true));
-        if (currentPage.scrollHeight <= options.pageHeight || parts.body.children.length === 1 && currentPage.children.length === 1) return parts;
+        await esperarLayout();
+        const esPrimeraFilaDePagina = parts.body.children.length === 1 && currentPage.querySelectorAll('.document-table tbody > tr').length === 1;
+        if (currentPage.scrollHeight <= options.pageHeight || esPrimeraFilaDePagina && currentPage.children.length <= 3) return parts;
 
         parts.body.removeChild(parts.body.lastElementChild!);
         if (!parts.body.children.length) parts.section.remove();
         const nextParts = crearSeccion(sectionSource);
         nuevaPagina().appendChild(nextParts.section);
         nextParts.body.appendChild(row.cloneNode(true));
+        await esperarLayout();
         return nextParts;
     }
 
-    sections.forEach((sectionSource) => {
-        const rows = contenidoDeTabla(sectionSource);
-        if (!rows.length) return;
-        let parts = crearSeccion(sectionSource);
-        currentPage.appendChild(parts.section);
-        rows.forEach((row) => {
-            parts = agregarFila(sectionSource, row, parts);
-        });
-    });
-
-    trailingBlocks.forEach((block) => {
-        const copy = block.cloneNode(true) as HTMLElement;
-        currentPage.appendChild(copy);
-        if (currentPage.scrollHeight > options.pageHeight && currentPage.children.length > 1) {
-            currentPage.removeChild(copy);
-            nuevaPagina().appendChild(copy);
+    try {
+        for (const sectionSource of sections) {
+            const rows = contenidoDeTabla(sectionSource);
+            if (!rows.length) continue;
+            let parts = crearSeccion(sectionSource);
+            currentPage.appendChild(parts.section);
+            for (const row of rows) {
+                parts = await agregarFila(sectionSource, row, parts);
+            }
         }
-    });
 
-    return pages;
+        for (const block of trailingBlocks) {
+            const copy = block.cloneNode(true) as HTMLElement;
+            currentPage.appendChild(copy);
+            await esperarLayout();
+            if (currentPage.scrollHeight > options.pageHeight && currentPage.children.length > 3) {
+                currentPage.removeChild(copy);
+                nuevaPagina().appendChild(copy);
+                await esperarLayout();
+            }
+        }
+
+        pages.forEach((page, index) => {
+            const hoja = page.querySelector<HTMLElement>('.document-meta div:last-child strong');
+            if (hoja) hoja.textContent = `${index + 1} DE ${pages.length}`;
+        });
+        await esperarLayout();
+        return pages;
+    } finally {
+        measureHost.remove();
+    }
 }

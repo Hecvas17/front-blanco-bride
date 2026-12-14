@@ -337,7 +337,7 @@ export class PedidosComponent {
         host.style.width = `${captureWidth}px`;
         host.style.background = '#fff';
         host.style.pointerEvents = 'none';
-        const pages = construirPaginasProduccion(sheet, { captureWidth, pageHeight });
+        const pages = await construirPaginasProduccion(sheet, { captureWidth, pageHeight });
         pages.forEach((page) => host.appendChild(page));
         document.body.appendChild(host);
         try {

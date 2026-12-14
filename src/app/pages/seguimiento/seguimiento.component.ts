@@ -593,7 +593,7 @@ export class SeguimientoComponent {
         const pageHeight = usableHeight * captureWidth / usableWidth;
         const host = document.createElement('div');
         host.style.position = 'fixed'; host.style.left = '-100000px'; host.style.top = '0'; host.style.width = `${captureWidth}px`; host.style.background = '#fff'; host.style.pointerEvents = 'none';
-        const pages = construirPaginasProduccion(sheet, { captureWidth, pageHeight });
+        const pages = await construirPaginasProduccion(sheet, { captureWidth, pageHeight });
         pages.forEach((page) => host.appendChild(page));
         document.body.appendChild(host);
         try {
