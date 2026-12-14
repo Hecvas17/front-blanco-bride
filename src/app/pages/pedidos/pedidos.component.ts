@@ -22,6 +22,7 @@ import { FormularioCatalogosService } from '../formulario/services/formulario-ca
 import { PedidosService } from './services/pedidos.service';
 import { getUrgenciaEvento, UrgenciaEvento } from './utils/evento-urgencia';
 import { PedidoDocumentoTipo } from './utils/pedido-documento';
+import { construirPaginasProduccion } from './utils/produccion-pdf-pagination';
 import { getApiErrorMessage } from '../../core/api/api-error';
 import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
@@ -248,8 +249,13 @@ export class PedidosComponent {
             await this.documentoPreviewComponent?.esperarReferencias();
             await this.esperarRenderizado();
             await this.esperarImagenesRenderizadas(sheet);
-            const canvas = await this.capturarDocumento(sheet);
-            this.guardarPdf(canvas);
+            if (this.tipoDocumento === 'produccion') {
+                const canvases = await this.capturarPaginasProduccion(sheet);
+                this.guardarPdf(canvases);
+            } else {
+                const canvas = await this.capturarDocumento(sheet);
+                this.guardarPdf(canvas);
+            }
         } catch (error) {
             console.error('Error al generar PDF', error);
             this.messages.add({ severity: 'error', summary: 'No se pudo generar el PDF', detail: 'Ocurrió un error al preparar el documento.' });
@@ -319,7 +325,40 @@ export class PedidosComponent {
         }
     }
 
-    private guardarPdf(canvas: HTMLCanvasElement): void {
+    private async capturarPaginasProduccion(sheet: HTMLElement): Promise<HTMLCanvasElement[]> {
+        const captureWidth = 1024;
+        const usableWidth = 297 - 16;
+        const usableHeight = 210 - 16;
+        const pageHeight = usableHeight * captureWidth / usableWidth;
+        const host = document.createElement('div');
+        host.style.position = 'fixed';
+        host.style.left = '-100000px';
+        host.style.top = '0';
+        host.style.width = `${captureWidth}px`;
+        host.style.background = '#fff';
+        host.style.pointerEvents = 'none';
+        const pages = construirPaginasProduccion(sheet, { captureWidth, pageHeight });
+        pages.forEach((page) => host.appendChild(page));
+        document.body.appendChild(host);
+        try {
+            await this.esperarRenderizado();
+            await this.esperarImagenesRenderizadas(host);
+            return await Promise.all(pages.map((page) => html2canvas(page, {
+                backgroundColor: '#fff',
+                scale: 2,
+                useCORS: true,
+                logging: false,
+                width: captureWidth,
+                windowWidth: captureWidth,
+                scrollX: 0,
+                scrollY: 0
+            })));
+        } finally {
+            host.remove();
+        }
+    }
+
+    private guardarPdf(canvas: HTMLCanvasElement | HTMLCanvasElement[]): void {
         const orientation = this.tipoDocumento === 'produccion' ? 'landscape' : 'portrait';
         const pdf = new jsPDF({ orientation, unit: 'mm', format: 'a4' });
         const margin = 8;
@@ -327,6 +366,16 @@ export class PedidosComponent {
         const pageHeight = pdf.internal.pageSize.getHeight();
         const usableWidth = pageWidth - margin * 2;
         const usableHeight = pageHeight - margin * 2;
+        if (Array.isArray(canvas)) {
+            canvas.forEach((pageCanvas, index) => {
+                if (index) pdf.addPage();
+                const renderedHeight = (pageCanvas.height * usableWidth) / pageCanvas.width;
+                pdf.addImage(pageCanvas.toDataURL('image/png'), 'PNG', margin, margin, usableWidth, renderedHeight);
+            });
+            const folio = this.pedidoSeleccionado?.folio ?? 'PEDIDO';
+            pdf.save(`${folio}-TALLER.pdf`);
+            return;
+        }
         const imgWidth = usableWidth;
         const imgHeight = (canvas.height * imgWidth) / canvas.width;
         const epsilon = this.tipoDocumento === 'cliente' ? 0.5 : 0;

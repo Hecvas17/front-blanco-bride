@@ -27,6 +27,7 @@ import { PedidosService } from '../pedidos/services/pedidos.service';
 import { getApiErrorMessage } from '../../core/api/api-error';
 import { getUrgenciaEvento } from '../pedidos/utils/evento-urgencia';
 import { PedidoDocumentoTipo } from '../pedidos/utils/pedido-documento';
+import { construirPaginasProduccion } from '../pedidos/utils/produccion-pdf-pagination';
 import { PedidoAdicionalFormComponent } from '../pedidos/components/pedido-adicional-form.component';
 import { PedidoDocumentoPreviewComponent } from '../pedidos/components/pedido-documento-preview.component';
 import html2canvas from 'html2canvas';
@@ -550,8 +551,13 @@ export class SeguimientoComponent {
             await this.documentoPreviewComponent?.esperarReferencias();
             await this.esperarRenderizado();
             await this.esperarImagenesRenderizadas(sheet);
-            const canvas = await this.capturarDocumento(sheet);
-            this.guardarPdf(canvas);
+            if (this.tipoDocumento === 'produccion') {
+                const canvases = await this.capturarPaginasProduccion(sheet);
+                this.guardarPdf(canvases);
+            } else {
+                const canvas = await this.capturarDocumento(sheet);
+                this.guardarPdf(canvas);
+            }
         } catch (error) {
             console.error('Error al generar PDF', error);
             this.messages.add({ severity: 'error', summary: 'No se pudo generar el PDF', detail: 'Ocurrió un error al preparar el documento.' });
@@ -580,9 +586,35 @@ export class SeguimientoComponent {
             return await html2canvas(clone, { backgroundColor: '#fff', scale: 2, useCORS: true, logging: false, width: captureWidth, windowWidth: captureWidth, scrollX: 0, scrollY: 0 });
         } finally { host.remove(); }
     }
-    private guardarPdf(canvas: HTMLCanvasElement): void {
+    private async capturarPaginasProduccion(sheet: HTMLElement): Promise<HTMLCanvasElement[]> {
+        const captureWidth = 1024;
+        const usableWidth = 297 - 16;
+        const usableHeight = 210 - 16;
+        const pageHeight = usableHeight * captureWidth / usableWidth;
+        const host = document.createElement('div');
+        host.style.position = 'fixed'; host.style.left = '-100000px'; host.style.top = '0'; host.style.width = `${captureWidth}px`; host.style.background = '#fff'; host.style.pointerEvents = 'none';
+        const pages = construirPaginasProduccion(sheet, { captureWidth, pageHeight });
+        pages.forEach((page) => host.appendChild(page));
+        document.body.appendChild(host);
+        try {
+            await this.esperarRenderizado();
+            await this.esperarImagenesRenderizadas(host);
+            return await Promise.all(pages.map((page) => html2canvas(page, { backgroundColor: '#fff', scale: 2, useCORS: true, logging: false, width: captureWidth, windowWidth: captureWidth, scrollX: 0, scrollY: 0 })));
+        } finally { host.remove(); }
+    }
+    private guardarPdf(canvas: HTMLCanvasElement | HTMLCanvasElement[]): void {
         const pdf = new jsPDF({ orientation: this.tipoDocumento === 'produccion' ? 'landscape' : 'portrait', unit: 'mm', format: 'a4' });
-        const margin = 8; const pageWidth = pdf.internal.pageSize.getWidth(); const pageHeight = pdf.internal.pageSize.getHeight(); const usableWidth = pageWidth - margin * 2; const usableHeight = pageHeight - margin * 2; const sourcePageHeight = (usableHeight * canvas.width) / usableWidth; const epsilon = this.tipoDocumento === 'cliente' ? 0.5 : 0; const pageCount = Math.max(1, Math.ceil(((canvas.height * usableWidth / canvas.width) - epsilon) / usableHeight));
+        const margin = 8; const pageWidth = pdf.internal.pageSize.getWidth(); const pageHeight = pdf.internal.pageSize.getHeight(); const usableWidth = pageWidth - margin * 2; const usableHeight = pageHeight - margin * 2;
+        if (Array.isArray(canvas)) {
+            canvas.forEach((pageCanvas, index) => {
+                if (index) pdf.addPage();
+                const renderedHeight = (pageCanvas.height * usableWidth) / pageCanvas.width;
+                pdf.addImage(pageCanvas.toDataURL('image/png'), 'PNG', margin, margin, usableWidth, renderedHeight);
+            });
+            pdf.save(`${this.pedidoSeleccionado?.folio ?? 'PEDIDO'}-TALLER.pdf`);
+            return;
+        }
+        const sourcePageHeight = (usableHeight * canvas.width) / usableWidth; const epsilon = this.tipoDocumento === 'cliente' ? 0.5 : 0; const pageCount = Math.max(1, Math.ceil(((canvas.height * usableWidth / canvas.width) - epsilon) / usableHeight));
         for (let page = 0; page < pageCount; page++) { if (page) pdf.addPage(); const sourceY = page * sourcePageHeight; const sourceHeight = Math.min(sourcePageHeight, canvas.height - sourceY); const slice = document.createElement('canvas'); slice.width = canvas.width; slice.height = Math.max(1, Math.ceil(sourceHeight)); const context = slice.getContext('2d'); if (!context) throw new Error('No se pudo preparar la página del PDF.'); context.fillStyle = '#fff'; context.fillRect(0, 0, slice.width, slice.height); context.drawImage(canvas, 0, sourceY, canvas.width, sourceHeight, 0, 0, slice.width, slice.height); pdf.addImage(slice.toDataURL('image/png'), 'PNG', margin, margin, usableWidth, (slice.height * usableWidth) / canvas.width); }
         pdf.save(`${this.pedidoSeleccionado?.folio ?? 'PEDIDO'}-${this.tipoDocumento === 'cliente' ? 'CLIENTE' : 'TALLER'}.pdf`);
     }
